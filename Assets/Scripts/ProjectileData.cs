@@ -21,6 +21,7 @@ public class ProjectileData : NetworkBehaviour
 	[SerializeField] private GameObject[] spawnablePrefabs;
 	[SerializeField] private AnimationCurve boomerangFire;
 	[SerializeField] private AnimationCurve boomerangReturn;
+	[SerializeField] private GameObject beamSegment;
 
 	[SyncVar]
 	private int animIndex;
@@ -83,6 +84,18 @@ public class ProjectileData : NetworkBehaviour
 			shape.position = (Vector3)dist / 2;
 
 			tracerVFX.Play();
+		}
+
+		if (uniqueFunction == UniqueProjectile.BEAM)
+		{
+			int facing = (int)Mathf.Sign((transform.position - origin).x);
+			int length = (int)(transform.position - origin).magnitude + 1;
+			for (int i = 0; i < length; i++)
+			{
+				var obj = Instantiate(beamSegment, beamSegment.transform.parent);
+				obj.SetActive(true);
+				obj.transform.position =  origin + facing * i * Vector3.right;
+			}
 		}
 	}
 
@@ -256,5 +269,5 @@ public class ProjectileData : NetworkBehaviour
 }
 
 public enum UniqueProjectile {
-	DEFAULT, DRILL, BOMB, ARROW, BOOMERANG, COIN, BULLET, SANDBLAST
+	DEFAULT, DRILL, BOMB, ARROW, BOOMERANG, COIN, BULLET, SANDBLAST, BEAM
 }

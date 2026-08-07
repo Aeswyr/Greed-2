@@ -1,3 +1,4 @@
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -52,8 +53,10 @@ public class PlayerUIController : MonoBehaviour
 	private float nameplateFade;
 
 	private float staminaFade;
+	private bool staminaFilled;
 
 	private float skillFade;
+	private bool skillFilled;
 
 	private float healthFade;
 	private float regencyFade;
@@ -95,6 +98,7 @@ public class PlayerUIController : MonoBehaviour
 		{
 			staminaGroup.alpha = 1f;
 			staminaBar.fillAmount = ratio;
+			staminaFilled = false;
 			staminaFade = Time.time + 0.2f;
 		}
 		else
@@ -109,6 +113,7 @@ public class PlayerUIController : MonoBehaviour
 		{
 			skillGroup.alpha = 1f;
 			skillBar.fillAmount = ratio;
+			skillFilled = false;
 			skillFade = Time.time + 0.2f;
 		}
 	}
@@ -198,10 +203,26 @@ public class PlayerUIController : MonoBehaviour
 		}
 		if (Time.time > skillFade && skillGroup.alpha > 0f)
 		{
+			if (!skillFilled)
+			{
+				skillFilled = true;
+				var baseCol = skillBar.color;
+				skillBar.color = Color.white;
+				skillBar.DOColor(baseCol, 0.2f);
+				skillBar.transform.DOPunchScale(1.2f * Vector3.one, 0.2f);
+			}
 			skillGroup.alpha -= 0.04f;
 		}
 		if (Time.time > staminaFade && staminaGroup.alpha > 0f)
 		{
+			if (!staminaFilled)
+			{
+				staminaFilled = true;
+				var baseCol = staminaBar.color;
+				staminaBar.color = Color.white;
+				staminaBar.DOColor(baseCol, 0.2f);
+				staminaBar.transform.DOPunchScale(1.2f * Vector3.one, 0.2f);
+			}
 			staminaGroup.alpha -= 0.04f;
 		}
 		if (healthFull && Time.time > healthFade && healthGroup.alpha > 0f)

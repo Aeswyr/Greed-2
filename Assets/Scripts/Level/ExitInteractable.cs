@@ -61,7 +61,7 @@ public class ExitInteractable : NetworkBehaviour
 	private void NextLevelReady()
 	{
 		playerCount = playerCount + 1;
-		EnableCountdown(Mathf.Min(baseTime / playerCount, remainingTime));
+		
 		
 		if (playerCount >= GameManager.Instance.TotalPlayerCount())
 		{
@@ -70,16 +70,13 @@ public class ExitInteractable : NetworkBehaviour
 		}
 	}
 
-	[ClientRpc] private void EnableCountdown(float remainingTime)
-	{
-		this.remainingTime = remainingTime;
-		timerEnabled = true;
-		leaveTimer.transform.parent.parent.gameObject.SetActive(true);
-	}
-
 	private void UpdatePlayerCount(int oldValue, int newValue)
 	{
 		playerCounter.gameObject.SetActive(value: true);
 		playerCounter.text = $"{newValue}/{GameManager.Instance.TotalPlayerCount()}";
+
+		this.remainingTime = Mathf.Min(baseTime / playerCount, remainingTime);
+		timerEnabled = true;
+		leaveTimer.transform.parent.parent.gameObject.SetActive(playerCount < GameManager.Instance.TotalPlayerCount());
 	}
 }

@@ -79,6 +79,9 @@ MonoBehaviour:
     name: Pouch of Sand
     desc: A relic which projects a burst of sand which harms opponents and destroys
       projectiles
+  - type: SKILL_BEAM
+    name: Channeling Orb
+    desc: A relic which charges a focused beam of energy.
   - type: ITEM_POTION_HEALTH
     name: Potion of Health
     desc: Permanently increases your health, making it harder to drop crowns.

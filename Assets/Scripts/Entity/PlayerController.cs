@@ -258,7 +258,7 @@ public class PlayerController : NetworkBehaviour
 
 	private int attackId = -1;
 	private int weaponId = 0; //0
-	private int skillId = -1; //-1
+	private int skillId = 11; //-1
 
 	private bool stasis;
 	private bool inputLocked;
@@ -293,6 +293,7 @@ public class PlayerController : NetworkBehaviour
 	public int PlayerID => playerId;
 	private bool hasAmmo = true;
 	private int unarmedInstall;
+	private int beamCharge;
 	public bool NextLevelReady
 	{
 		get;
@@ -676,6 +677,7 @@ public class PlayerController : NetworkBehaviour
 			PressSkill();
 			nextSkill = Time.time + skillCooldown;
 			UpdateSkillDisplay(skillCooldown);
+			
 		}
 		if (input.item.released)
 		{
@@ -1095,6 +1097,12 @@ public class PlayerController : NetworkBehaviour
 				SFXManager.Instance.PlaySound("throw");
 				animator.SetTrigger("skill_other");
 				break;
+			case 11:
+				if (beamCharge < 3)
+					animator.SetTrigger("skill_self");
+				else
+					animator.SetTrigger("skill_other");
+				break;
 		}
 		move.Pause(Time.time + 0.5f);
 		jump.Pause(Time.time + 0.5f);
@@ -1241,7 +1249,6 @@ public class PlayerController : NetworkBehaviour
 					.Finish();
 				break;
 			case 3:
-				Debug.Log("blinking!");
 				Vector3 vector = transform.position + 10f * (Vector3)aim.normalized;
 				RaycastHit2D raycastHit2D = Physics2D.BoxCast(vector, new Vector2(1.5f, 2.5f), 0f, Vector2.right, 0f, worldMask);
 				VFXManager.Instance.SyncVFX(ParticleType.BLINK_START, transform.position, false);
@@ -1323,6 +1330,29 @@ public class PlayerController : NetworkBehaviour
 					.SetLifetime(0.8f)
 					.SetUnique(UniqueProjectile.SANDBLAST)
 					.Finish();
+				break;
+			case 11:
+				if (beamCharge < 3)
+					beamCharge++;
+				else {
+					Vector3 origin = transform.position + 0.75f * Vector3.down + new Vector3(1.5f * facing, 0.6f * aim.y);
+					RaycastHit2D beamRay = Physics2D.Raycast(origin, new Vector2(0.05f * facing, aim.y * 0.015f).normalized,
+														9999, LayerMask.GetMask(new[] {"World"}));
+					Vector3 targetPos = origin + (Vector3)new Vector2(0.05f * facing, aim.y * 0.015f).normalized * 12;
+					if (beamRay)
+						targetPos = beamRay.point;
+
+					AttackBuilder.GetAttack(transform).SetParent(transform).SetSize(new Vector2((origin - targetPos).magnitude, 1f)).SetPosition(0.5f * (origin - targetPos)).SetDuration(0.8f)
+						.MakeProjectile(targetPos)
+						.SetOrigin(origin)
+						.DisableEntityImpact()
+						.DisableWorldImpact()
+						.SetLifetime(0.8f)
+						.SetUnique(UniqueProjectile.BEAM)
+						.Finish();
+
+					beamCharge = 0;
+				}
 				break;
 		}
 	}
@@ -1727,6 +1757,10 @@ public class PlayerController : NetworkBehaviour
 				break;
 			case PickupType.SKILL_SANDBLAST:
 				NewSkill(10);
+				UpdateSkillDisplay(type);
+				break;
+			case PickupType.SKILL_BEAM:
+				NewSkill(11);
 				UpdateSkillDisplay(type);
 				break;
 		}
@@ -2144,7 +2178,7 @@ public class PlayerController : NetworkBehaviour
 					yield return new WaitForSeconds(0.1f);
 
 					ProjectileData coin = null;
-					foreach (var proj in FindObjectsByType<ProjectileData>(FindObjectsSortMode.None))
+					foreach (var proj in FindObjectsByType<ProjectileData>(FindObjectsSortMode.InstanceID))
 					{
 						if (proj.IsLocalCoin(transform))
 						{
