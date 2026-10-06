@@ -5,7 +5,11 @@ public enum PlayerVFX
 	PICKUP_RANGE,
 	PICKUP,
 	HIT_DUST,
-	REGENCY_REWARD
+	REGENCY_REWARD,
+	CHARGEORB_1,
+	CHARGEORB_2,
+	CHARGEORB_3,
+
 }
 
 public enum AnimationVFX

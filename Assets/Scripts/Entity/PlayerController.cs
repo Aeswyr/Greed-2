@@ -257,7 +257,7 @@ public class PlayerController : NetworkBehaviour
 	private bool hitStun;
 
 	private int attackId = -1;
-	private int weaponId = 0; //0
+	private int weaponId = 8; //0
 	private int skillId = 11; //-1
 
 	private bool stasis;
@@ -1332,9 +1332,24 @@ public class PlayerController : NetworkBehaviour
 					.Finish();
 				break;
 			case 11:
-				if (beamCharge < 3)
+				if (beamCharge < 3) {
 					beamCharge++;
-				else {
+					PlayerVFX fx = PlayerVFX.CHARGEORB_1;
+					switch (beamCharge)
+					{
+						case 1:
+							fx = PlayerVFX.CHARGEORB_1;
+							break;
+						case 2:
+							fx = PlayerVFX.CHARGEORB_2;
+							break;
+						case 3:
+							fx = PlayerVFX.CHARGEORB_3;
+							break;
+
+					}
+					unitVFX.SetFXState(fx, state: true);
+				} else {
 					Vector3 origin = transform.position + 0.75f * Vector3.down + new Vector3(1.5f * facing, 0.6f * aim.y);
 					RaycastHit2D beamRay = Physics2D.Raycast(origin, new Vector2(0.05f * facing, aim.y * 0.015f).normalized,
 														9999, LayerMask.GetMask(new[] {"World"}));
@@ -1352,6 +1367,9 @@ public class PlayerController : NetworkBehaviour
 						.Finish();
 
 					beamCharge = 0;
+					unitVFX.SetFXState(PlayerVFX.CHARGEORB_1, state: false, clear: true);
+					unitVFX.SetFXState(PlayerVFX.CHARGEORB_2, state: false, clear: true);
+					unitVFX.SetFXState(PlayerVFX.CHARGEORB_3, state: false, clear: true);
 				}
 				break;
 		}
@@ -1770,6 +1788,11 @@ public class PlayerController : NetworkBehaviour
 		{
 			ResetCooldown();
 			skillId = id;
+
+			beamCharge = 0;
+			unitVFX.SetFXState(PlayerVFX.CHARGEORB_1, state: false, clear: true);
+			unitVFX.SetFXState(PlayerVFX.CHARGEORB_2, state: false, clear: true);
+			unitVFX.SetFXState(PlayerVFX.CHARGEORB_3, state: false, clear: true);
 		}
 	}
 

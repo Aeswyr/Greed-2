@@ -162,15 +162,15 @@ public class UnitVFXController : NetworkBehaviour
 		}
 	}
 
-	public void SetFXState(PlayerVFX fx, bool state)
+	public void SetFXState(PlayerVFX fx, bool state, bool clear = false)
 	{
 		if (isServer)
 		{
-			RecieveFXState(fx, state);
+			RecieveFXState(fx, state, clear);
 		}
 		else
 		{
-			SendFXState(fx, state);
+			SendFXState(fx, state, clear);
 		}
 	}
 
@@ -256,13 +256,13 @@ public class UnitVFXController : NetworkBehaviour
 	}
 
 	[Command]
-	private void SendFXState(PlayerVFX fx, bool state)
+	private void SendFXState(PlayerVFX fx, bool state, bool clear)
 	{
-		RecieveFXState(fx, state);
+		RecieveFXState(fx, state, clear);
 	}
 
 	[ClientRpc]
-	private void RecieveFXState(PlayerVFX fx, bool state)
+	private void RecieveFXState(PlayerVFX fx, bool state, bool clear)
 	{
 		if (state)
 		{
@@ -270,6 +270,8 @@ public class UnitVFXController : NetworkBehaviour
 		}
 		else
 		{
+			if (clear)
+				playerParticles[(int)fx].Clear();
 			playerParticles[(int)fx].Stop();
 		}
 	}
