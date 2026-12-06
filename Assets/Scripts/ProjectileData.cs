@@ -21,7 +21,9 @@ public class ProjectileData : NetworkBehaviour
 	[SerializeField] private GameObject[] spawnablePrefabs;
 	[SerializeField] private AnimationCurve boomerangFire;
 	[SerializeField] private AnimationCurve boomerangReturn;
-	[SerializeField] private GameObject beamSegment;
+	[SerializeField] private GameObject beamHolder;
+	[SerializeField] private SpriteRenderer beamSegment;
+	[SerializeField] private SpriteRenderer beamImpact;
 
 	[SyncVar]
 	private int animIndex;
@@ -88,14 +90,18 @@ public class ProjectileData : NetworkBehaviour
 
 		if (uniqueFunction == UniqueProjectile.BEAM)
 		{
+			beamHolder.SetActive(true);
+
 			int facing = (int)Mathf.Sign((transform.position - origin).x);
 			int length = (int)(transform.position - origin).magnitude + 1;
-			for (int i = 0; i < length; i++)
-			{
-				var obj = Instantiate(beamSegment, beamSegment.transform.parent);
-				obj.SetActive(true);
-				obj.transform.position =  origin + facing * i * Vector3.right;
-			}
+
+			beamSegment.size = new Vector2(length, beamSegment.size.y);
+			beamSegment.transform.localPosition = new Vector2(-facing * length / 2, 0);
+			beamImpact.transform.localPosition = new Vector2(-facing * 0.5f, 0);
+			beamImpact.flipX = facing < 0;
+		} else
+		{
+			beamHolder.SetActive(false);
 		}
 	}
 

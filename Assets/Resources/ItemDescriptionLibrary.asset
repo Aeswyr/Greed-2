@@ -63,7 +63,7 @@ MonoBehaviour:
     name: Molten Drill
     desc: A relic which launches a drill which can tunnel through the earth.
   - type: SKILL_BOMB
-    name: Bomb
+    name: Dynamite
     desc: A relic which lobs a bomb, exploding on contact with terrain.
   - type: SKILL_FLASK
     name: Crystal Flask
