@@ -166,4 +166,9 @@ public class MovementHandler : MonoBehaviour
 		}
 		maxSpeed = baseSpeed;
 	}
+
+	public float GetBaseSpeed()
+	{
+		return baseSpeed;
+	}
 }

@@ -1,10 +1,11 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Mirror;
 using Steamworks;
 using Unity.VisualScripting;
 using UnityEngine;
-
+using Random = UnityEngine.Random;
 public class PlayerController : NetworkBehaviour
 {
 	private enum Stat
@@ -207,6 +208,9 @@ public class PlayerController : NetworkBehaviour
 	[SerializeField] private AnimationCurve gunReloadCurve;
 	[SerializeField] private float gunCoinSpeed;
 	[SerializeField] private AnimationCurve gunCoinCurve;
+
+	[SerializeField] private float cartSpeedMod;
+	[SerializeField] private AnimationCurve cartCurve;
 	[SerializeField]
 	private HitboxData chainHitboxData;
 	[SerializeField]
@@ -251,14 +255,16 @@ public class PlayerController : NetworkBehaviour
 
 	private bool acting;
 	private bool attackCancel;
+	private bool moveCancel;
+	private Action onMoveCancel;
 	private bool attacking;
 
 	private float hitStunTime;
 	private bool hitStun;
 
 	private int attackId = -1;
-	private int weaponId = 8; //0
-	private int skillId = 11; //-1
+	private int weaponId = 0; //0
+	private int skillId = -1; //-1
 
 	private bool stasis;
 	private bool inputLocked;
@@ -268,6 +274,7 @@ public class PlayerController : NetworkBehaviour
 	private bool isWallJumping;
 	private float wallJump;
 	private bool wallHanging;
+	private Action onWallImpact;
 
 	private InvulnState invuln;
 
@@ -441,6 +448,8 @@ public class PlayerController : NetworkBehaviour
 		}
 
 		grounded = ground.CheckGrounded();
+		CheckWallImpact();
+
 		if (hitStun && Time.time > hitStunTime)
 		{
 			EndAction();
@@ -598,7 +607,7 @@ public class PlayerController : NetworkBehaviour
 			jump.ResetTerminalVelocity();
 			wallHanging = false;
 		}
-		if ((!acting || (charging && Time.time > nextStamina)) && (grounded || Time.time < wallCoyote || Time.time > nextStamina) && input.jump.pressed)
+		if ((!acting || moveCancel || (charging && Time.time > nextStamina)) && (grounded || Time.time < wallCoyote || Time.time > nextStamina) && input.jump.pressed)
 		{
 			jump.StartJump();
 			animator.SetTrigger("jump");
@@ -623,6 +632,8 @@ public class PlayerController : NetworkBehaviour
 						move.StartAcceleration(input.dir);
 				}
 			}
+			if (moveCancel)
+				MoveCancel();
 
 			if (isWallJumping)
 			{
@@ -635,7 +646,7 @@ public class PlayerController : NetworkBehaviour
 				VFXManager.Instance.SyncVFX(ParticleType.AIR_JUMP, transform.position + 2 * Vector3.down, facing == -1);
 			}
 		}
-		if ((!acting || (charging && Time.time > nextStamina)) && Time.time > nextStamina && grounded && input.dodge.pressed)
+		if ((!acting || moveCancel || (charging && Time.time > nextStamina)) && Time.time > nextStamina && grounded && input.dodge.pressed)
 		{
 			if (charging)
 			{
@@ -643,6 +654,8 @@ public class PlayerController : NetworkBehaviour
 				EndAction();
 			}
 
+			if (moveCancel)
+				MoveCancel();
 			SFXManager.Instance.PlaySound("slide");
 			StartAction();
 			nextStamina = Time.time + staminaCooldown;
@@ -687,6 +700,14 @@ public class PlayerController : NetworkBehaviour
 		animator.SetBool("moving", input.move.down && !acting);
 	}
 
+	private void CheckWallImpact()
+	{
+		if (onWallImpact != null && Utils.Boxcast(transform.position + 0.75f * Vector3.down, new Vector2(1f, 2.4f), facing * Vector2.right, 1f, worldMask))
+		{
+			onWallImpact.Invoke();
+		}
+	}
+
 	private void OnAttackCancel()
 	{
 		EndAction();
@@ -713,6 +734,11 @@ public class PlayerController : NetworkBehaviour
 		acting = false;
 		charging = false;
 		attackCancel = false;
+		moveCancel = false;
+
+		onMoveCancel = null;
+		onWallImpact = null;
+
 		if (attacking)
 		{
 			switch (attackId)
@@ -1080,6 +1106,7 @@ public class PlayerController : NetworkBehaviour
 			case 1:
 			case 7:
 			case 8:
+			case 12:
 				SFXManager.Instance.PlaySound("use");
 				animator.SetTrigger("skill_self");
 				break;
@@ -1371,6 +1398,41 @@ public class PlayerController : NetworkBehaviour
 					unitVFX.SetFXState(PlayerVFX.CHARGEORB_2, state: false, clear: true);
 					unitVFX.SetFXState(PlayerVFX.CHARGEORB_3, state: false, clear: true);
 				}
+				break;
+			case 12:
+				animator.SetTrigger("skill");
+				moveCancel = true;
+				move.ResetCurves();
+				move.OverrideCurve(move.GetBaseSpeed() * cartSpeedMod, cartCurve, facing);
+				invuln = InvulnState.ARMOR;
+				AttackBuilder.GetAttack(transform).SetParent(transform)
+					.SetSize(new Vector2(4f, 2.5f))
+					.Finish();
+
+				onMoveCancel += () =>
+				{
+					ForceClearHitboxes();
+					AttackBuilder.GetAttack(transform).SetParent(transform).SetSize(new Vector2(4f, 2.5f))
+						.MakeProjectile(transform.position)
+						.SetOwner(transform)
+						.SetAnimation(13)
+						.FlipSprite(facing == -1)
+						.SetVelocity(move.GetBaseSpeed() * cartSpeedMod * facing * Vector2.right)
+						.SetLifetime(0.5f)
+						.DisableEntityImpact()
+						.SetParticleType(ParticleType.CART_BREAK)
+						.Finish();
+				};
+				onWallImpact += () =>
+				{
+					ForceClearHitboxes();
+					VFXManager.Instance.SyncVFX(ParticleType.CART_BREAK, transform.position, facing == -1);
+					EndAction();
+					animator.Rebind();
+					animator.Update(0f);	
+					onWallImpact = null;
+				};
+
 				break;
 		}
 	}
@@ -1779,6 +1841,10 @@ public class PlayerController : NetworkBehaviour
 				break;
 			case PickupType.SKILL_BEAM:
 				NewSkill(11);
+				UpdateSkillDisplay(type);
+				break;
+			case PickupType.SKILL_CART:
+				NewSkill(12);
 				UpdateSkillDisplay(type);
 				break;
 		}
@@ -2688,6 +2754,12 @@ public class PlayerController : NetworkBehaviour
 		attackCancel = true;
 	}
 
+	public void MoveCancel()
+	{
+		onMoveCancel?.Invoke();
+		EndAction();
+	}
+
 	public void ResetCooldown()
 	{
 
@@ -2727,5 +2799,18 @@ public class PlayerController : NetworkBehaviour
 		KeyController key = heldKey;
 		heldKey = null;
 		return key;
+	}
+
+	[Command(requiresAuthority = false)] public void ForceClearHitboxes()
+	{
+		RecieveClearHitboxes();
+		[ClientRpc] void RecieveClearHitboxes() {
+			foreach (var hitbox in transform.GetComponentsInChildren<HitboxData>())
+			{
+				Destroy(hitbox.gameObject);
+			}
+		}
+		
+		
 	}
 }

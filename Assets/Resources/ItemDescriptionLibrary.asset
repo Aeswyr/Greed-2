@@ -82,6 +82,10 @@ MonoBehaviour:
   - type: SKILL_BEAM
     name: Channeling Orb
     desc: A relic which charges a focused beam of energy.
+  - type: SKILL_CART
+    name: Miniature Minecart
+    desc: A relic which allows you to ride a minecart, charging through attacks and
+      opponents.
   - type: ITEM_POTION_HEALTH
     name: Potion of Health
     desc: Permanently increases your health, making it harder to drop crowns.

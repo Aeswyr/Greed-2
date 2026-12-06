@@ -14,5 +14,6 @@ public enum ParticleType
 	BLINK_START,
 	BLINK_END,
 	GLINT,
+	CART_BREAK,
 	NONE
 }
